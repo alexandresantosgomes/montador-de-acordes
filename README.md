@@ -6,7 +6,7 @@ Página para montar diagramas de acordes de violão e guitarra direto no braço 
 
 ## Como usar
 
-Abra o `montador-de-acordes` no navegador.
+Abra o `montador-de-acordes` no navegador (https://alexandresantosgomes.github.io/montador-de-acordes).
 
 ## Funcionalidades
 
