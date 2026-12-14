@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Montador de Acordes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --fundo: #171717;
+            --painel: #202020;
+            --linha: #454545;
+            --apagado: #777;
+            --destaque: #ff8a32;
+            --texto: #f4f4f4;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 36px 18px;
+            background: var(--fundo);
+            color: var(--texto);
+            font-family: "Poppins", sans-serif;
+        }
+        main {
+            width: min(100%, 760px);
+            margin: 0 auto;
+        }
+        h1 {
+            margin: 0 0 8px;
+            font-size: 25px;
+            font-weight: 700;
+        }
+        .subtitulo {
+            margin: 0 0 28px;
+            color: #999;
+            font-size: 14px;
+        }
+        .editor {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 250px;
+            gap: 24px;
+            align-items: start;
+        }
+        .cartao-do-diagrama {
+            min-width: 0;
+            padding: 22px 18px 18px;
+            background: var(--painel);
+            border: 1px solid #303030;
+            border-radius: 14px;
+        }
+        .area-do-diagrama {
+            width: 100%;
+            max-width: 430px;
+            margin: 0 auto;
+        }
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+            touch-action: manipulation;
+        }
+        .titulo-do-acorde {
+            fill: var(--destaque);
+            font-size: 29px;
+            font-weight: 700;
+            text-anchor: middle;
+        }
+        .linha-da-corda,
+        .linha-do-traste {
+            stroke: var(--linha);
+            stroke-width: 2.2;
+            cursor: pointer;
+        }
+        .capotraste {
+            stroke: #f5f5f5;
+            stroke-width: 10;
+            stroke-linecap: round;
+        }
+        .numero-da-casa {
+            fill: #f0f0f0;
+            font-size: 19px;
+            font-weight: 700;
+            text-anchor: end;
+        }
+        .nota {
+            fill: #f5f5f5;
+            stroke: #f5f5f5;
+            stroke-width: 1;
+            cursor: pointer;
+        }
+        .numero-do-dedo {
+            fill: #333;
+            font-size: 19px;
+            font-weight: 700;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+        }
+        .marca-de-corda-solta {
+            fill: none;
+            stroke: #f5f5f5;
+            stroke-width: 2.4;
+            cursor: pointer;
+            pointer-events: all;
+        }
+        .marca-de-corda-abafada {
+            fill: #777;
+            font-size: 27px;
+            text-anchor: middle;
+            dominant-baseline: central;
+            cursor: pointer;
+        }
+        .controles {
+            padding: 20px;
+            background: var(--painel);
+            border: 1px solid #303030;
+            border-radius: 14px;
+        }
+        .campo {
+            margin-bottom: 17px;
+        }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #bbb;
+            font-size: 12px;
+        }
+        input,
+        select {
+            width: 100%;
+            min-height: 40px;
+            padding: 9px 11px;
+            color: #f4f4f4;
+            background: #151515;
+            border: 1px solid #444;
+            border-radius: 7px;
+            outline: none;
+            font: inherit;
+        }
+        input:focus,
+        select:focus {
+            border-color: var(--destaque);
+        }
+        .linha-de-campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        button {
+            min-height: 40px;
+            padding: 9px 13px;
+            color: #eee;
+            background: #353535;
+            border: 1px solid #4a4a4a;
+            border-radius: 7px;
+            cursor: pointer;
+            font: inherit;
+        }
+        button:hover {
+            background: #454545;
+        }
+        button.principal {
+            width: 100%;
+            color: #171717;
+            background: var(--destaque);
+            border-color: var(--destaque);
+            font-weight: 700;
+        }
+        button.principal:hover {
+            background: #ff9c50;
+        }
+        .dica {
+            margin: 18px 0 0;
+            color: #888;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .resumo-da-posicao {
+            margin-top: 14px;
+            color: #aaa;
+            font-size: 12px;
+        }
+        button.contornado {
+            width: 100%;
+            color: #eee;
+            background: transparent;
+            border-color: #666;
+            font-weight: 700;
+        }
+        button.contornado:hover {
+            background: #303030;
+        }
+        .grupo-de-botoes {
+            display: grid;
+            gap: 9px;
+        }
+        .secao-de-acordes-salvos {
+            width: min(1200px, calc(100vw - 36px));
+            margin-top: 28px;
+            margin-left: 50%;
+            transform: translateX(-50%);
+        }
+        .secao-de-acordes-salvos[hidden] {
+            display: none;
+        }
+        .secao-de-acordes-salvos h2 {
+            margin: 0 0 14px;
+            font-size: 18px;
+        }
+        .lista-de-acordes-salvos {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .cartao-de-acorde-salvo {
+            position: relative;
+            min-width: 0;
+            padding: 14px;
+            background: var(--painel);
+            border: 1px solid #303030;
+            border-radius: 12px;
+        }
+        .cartao-de-acorde-salvo svg {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        .cartao-de-acorde-salvo .botao-remover-acorde-salvo {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: grid;
+            place-items: center;
+            width: 32px;
+            min-height: 32px;
+            height: 32px;
+            padding: 0;
+            color: #999;
+            background: transparent;
+            border-color: transparent;
+        }
+        .cartao-de-acorde-salvo .botao-remover-acorde-salvo:hover {
+            color: #ff6b6b;
+            background: #303030;
+            border-color: #4a4a4a;
+        }
+        .cartao-de-acorde-salvo .botao-remover-acorde-salvo svg {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+        }
+        .titulo-do-acorde-salvo {
+            margin: 0 0 8px;
+            color: var(--destaque);
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        @media (max-width: 650px) {
+            body {
+                padding: 22px 12px;
+            }
+            .editor {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+            .cartao-do-diagrama {
+                padding: 18px 12px;
+            }
+            .area-do-diagrama {
+                max-width: 390px;
+            }
+            .controles {
+                padding: 17px;
+            }
+            .secao-de-acordes-salvos {
+                width: auto;
+                margin-left: 0;
+                transform: none;
+            }
+            .lista-de-acordes-salvos {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Montador de acordes</h1>
+        <p class="subtitulo">Monte o desenho do acorde diretamente no braço do violão ou da guitarra.</p>
+        <section class="editor">
+            <div class="cartao-do-diagrama">
+                <div class="area-do-diagrama">
+                    <svg id="diagrama" viewBox="0 0 340 260" role="img" aria-label="Diagrama interativo do acorde"></svg>
+                </div>
+            </div>
+            <aside class="controles">
+                <div class="campo">
+                    <label for="nome_do_acorde">Nome do acorde</label>
+                    <input id="nome_do_acorde" value="Am" maxlength="12">
+                </div>
+                <div class="linha-de-campos">
+                    <div class="campo">
+                        <label for="casa_inicial">Casa inicial</label>
+                        <input id="casa_inicial" type="number" min="1" max="20" value="1">
+                    </div>
+                    <div class="campo">
+                        <label for="casas_exibidas">Casas exibidas</label>
+                        <select id="casas_exibidas">
+                            <option value="4" selected>4 casas</option>
+                            <option value="5">5 casas</option>
+                            <option value="6">6 casas</option>
+                            <option value="7">7 casas</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="campo">
+                    <label for="altura_do_desenho">Altura do desenho</label>
+                    <input id="altura_do_desenho" type="range" min="100" max="250" value="250">
+                </div>
+                <div class="campo">
+                    <label for="numeracao_dos_dedos">Numeração dos dedos</label>
+                    <select id="numeracao_dos_dedos">
+                        <option value="automatica" selected>Automática (1 a 4)</option>
+                        <option value="sem_numeracao">Sem numeração</option>
+                    </select>
+                </div>
+                <div class="grupo-de-botoes">
+                    <button class="contornado" id="botaoLimparAcorde" type="button">Limpar acorde</button>
+                    <button class="principal" id="botaoSalvar" type="button">Salvar</button>
+                </div>
+                <p class="dica">Clique em uma casa para adicionar ou remover uma nota. Clique novamente em uma nota para alterar o número do dedo. Na parte inferior, alterne entre corda solta, abafada ou sem marcação.</p>
+                <div class="resumo-da-posicao" id="resumoDaPosicao">6 cordas · Afinação padrão</div>
+            </aside>
+        </section>
+        <section class="secao-de-acordes-salvos" id="secaoDeAcordesSalvos" hidden>
+            <h2>Acordes salvos</h2>
+            <div class="lista-de-acordes-salvos" id="listaDeAcordesSalvos"></div>
+        </section>
+    </main>
+    <script>
+        (function () {
+            var diagrama = document.getElementById("diagrama");
+            var campoNomeDoAcorde = document.getElementById("nome_do_acorde");
+            var campoCasaInicial = document.getElementById("casa_inicial");
+            var campoCasasExibidas = document.getElementById("casas_exibidas");
+            var campoNumeracaoDosDedos = document.getElementById("numeracao_dos_dedos");
+            var campoAlturaDoDesenho = document.getElementById("altura_do_desenho");
+            var botaoLimparAcorde = document.getElementById("botaoLimparAcorde");
+            var botaoSalvar = document.getElementById("botaoSalvar");
+            var secaoDeAcordesSalvos = document.getElementById("secaoDeAcordesSalvos");
+            var listaDeAcordesSalvos = document.getElementById("listaDeAcordesSalvos");
+            var notas = {};
+            var casasComPestanaDesativada = {};
+            var dedoDaPestanaPorCasa = {};
+            var estadosDasCordas = ["solta", "solta", "solta", "solta", "solta", "solta"];
+            var casaInicialAtual = Number(campoCasaInicial.value);
+            var totalDeCordas = 6;
+            var xInicial = 67;
+            var xFinal = 273;
+            var yInicial = 76;
+            var yFinal = 211;
+            var topo = 76;
+            var base = 211;
+
+            function escaparTexto(valor) {
+                return String(valor).replace(/[&<>"']/g, function (caractere) {
+                    return {
+                        "&": "&amp;",
+                        "<": "&lt;",
+                        ">": "&gt;",
+                        '"': "&quot;",
+                        "'": "&#39;",
+                    }[caractere];
+                });
+            }
+
+            function desenharAcorde() {
+                var totalDeCasasExibidas = Number(campoCasasExibidas.value);
+                base = topo + Number(campoAlturaDoDesenho.value);
+                var yDasMarcas = base + 24;
+                diagrama.setAttribute("viewBox", "0 0 340 " + (base + 50));
+                var casaInicial = Math.max(1, Math.min(20, Number(campoCasaInicial.value) || 1));
+                var distanciaEntreCordas = (xFinal - xInicial) / (totalDeCordas - 1);
+                var alturaDaCasa = (base - topo) / totalDeCasasExibidas;
+                var conteudo = "";
+                var titulo = campoNomeDoAcorde.value.trim() || "Acorde";
+                conteudo += '<text class="titulo-do-acorde" x="170" y="35">' + escaparTexto(titulo) + "</text>";
+                if (casaInicial !== 1) {
+                    conteudo += '<text class="numero-da-casa" x="' + (xInicial - 16) + '" y="' + (topo + alturaDaCasa / 2 + 6) + '">' + casaInicial + "</text>";
+                    conteudo += '<line class="linha-do-traste" x1="' + xInicial + '" y1="' + topo + '" x2="' + xFinal + '" y2="' + topo + '"/>';
+                }
+                for (var indiceDaCorda = 0; indiceDaCorda < totalDeCordas; indiceDaCorda++) {
+                    var xDaCorda = xInicial + indiceDaCorda * distanciaEntreCordas;
+                    conteudo += '<line class="linha-da-corda" x1="' + xDaCorda + '" y1="' + topo + '" x2="' + xDaCorda + '" y2="' + base + '"/>';
+                }
+                for (var numeroDoTraste = 1; numeroDoTraste <= totalDeCasasExibidas; numeroDoTraste++) {
+                    var yDoTraste = topo + numeroDoTraste * alturaDaCasa;
+                    conteudo += '<line class="linha-do-traste" x1="' + xInicial + '" y1="' + yDoTraste + '" x2="' + xFinal + '" y2="' + yDoTraste + '"/>';
+                }
+                if (casaInicial === 1) {
+                    conteudo += '<line class="capotraste" x1="' + (xInicial + 3.9) + '" y1="' + topo + '" x2="' + (xFinal - 3.9) + '" y2="' + topo + '"/>';
+                }
+                var notasPorCasa = {};
+                Object.keys(notas).forEach(function (chaveDaNota) {
+                    var partes = chaveDaNota.split("-");
+                    var indiceDaCorda = Number(partes[0]);
+                    var casa = Number(partes[1]);
+                    if (casa < casaInicial || casa >= casaInicial + totalDeCasasExibidas) return;
+                    if (!notasPorCasa[casa]) notasPorCasa[casa] = [];
+                    notasPorCasa[casa].push({
+                        chave: chaveDaNota,
+                        indiceDaCorda: indiceDaCorda,
+                        dedo: notas[chaveDaNota],
+                    });
+                });
+                Object.keys(notasPorCasa).forEach(function (chaveDaCasa) {
+                    var notasDaCasa = notasPorCasa[chaveDaCasa];
+                    var casa = Number(chaveDaCasa);
+                    var yDaCasa = topo + (casa - casaInicial + 0.5) * alturaDaCasa;
+                    var indicesDasCordas = notasDaCasa.map(function (nota) {
+                        return nota.indiceDaCorda;
+                    });
+                    var menorIndiceDeCorda = Math.min.apply(null, indicesDasCordas);
+                    var maiorIndiceDeCorda = Math.max.apply(null, indicesDasCordas);
+                    var temPestana = notasDaCasa.length >= 3 && maiorIndiceDeCorda - menorIndiceDeCorda >= 2 && !casasComPestanaDesativada[casa];
+                    if (temPestana) {
+                        var dedoDaPestana = dedoDaPestanaPorCasa[casa] || 1;
+                        var xDaPestana = xInicial + menorIndiceDeCorda * distanciaEntreCordas;
+                        var larguraDaPestana = (maiorIndiceDeCorda - menorIndiceDeCorda) * distanciaEntreCordas;
+                        conteudo += '<rect x="' + (xDaPestana - 17) + '" y="' + (yDaCasa - 17) + '" width="' + (larguraDaPestana + 34) + '" height="34" rx="17" fill="#f5f5f5"/>';
+                        if (campoNumeracaoDosDedos.value !== "sem_numeracao") {
+                            conteudo += '<text class="numero-do-dedo" x="' + (xDaPestana + larguraDaPestana / 2) + '" y="' + yDaCasa + '">' + dedoDaPestana + "</text>";
+                        }
+                        notasDaCasa.forEach(function (nota) {
+                            var xDaNota = xInicial + nota.indiceDaCorda * distanciaEntreCordas;
+                            conteudo += '<circle data-nota="' + nota.chave + '" cx="' + xDaNota + '" cy="' + yDaCasa + '" r="17" fill="transparent" style="cursor:pointer"/>';
+                        });
+                    } else {
+                        notasDaCasa.forEach(function (nota) {
+                            var xDaNota = xInicial + nota.indiceDaCorda * distanciaEntreCordas;
+                            conteudo += '<circle class="nota" data-nota="' + nota.chave + '" cx="' + xDaNota + '" cy="' + yDaCasa + '" r="17"/>';
+                            if (campoNumeracaoDosDedos.value !== "sem_numeracao") {
+                                conteudo += '<text class="numero-do-dedo" x="' + xDaNota + '" y="' + yDaCasa + '">' + nota.dedo + "</text>";
+                            }
+                        });
+                    }
+                });
+                for (var indiceDaCorda = 0; indiceDaCorda < totalDeCordas; indiceDaCorda++) {
+                    var xDaMarca = xInicial + indiceDaCorda * distanciaEntreCordas;
+                    if (estadosDasCordas[indiceDaCorda] === "solta") {
+                        conteudo += '<circle class="marca-de-corda-solta" data-corda="' + indiceDaCorda + '" cx="' + xDaMarca + '" cy="' + yDasMarcas + '" r="8"/>';
+                    } else if (estadosDasCordas[indiceDaCorda] === "abafada") {
+                        conteudo += '<text class="marca-de-corda-abafada" data-corda="' + indiceDaCorda + '" x="' + xDaMarca + '" y="' + yDasMarcas + '">×</text>';
+                    } else {
+                        conteudo += '<circle cx="' + xDaMarca + '" cy="' + yDasMarcas + '" r="5.5" fill="#f5f5f5" data-corda="' + indiceDaCorda + '" style="cursor:pointer"/>';
+                    }
+                }
+                diagrama.innerHTML = conteudo;
+                document.getElementById("resumoDaPosicao").textContent = totalDeCordas + " cordas · " + (casaInicial === 1 ? "Primeira posição" : "Região da casa " + casaInicial);
+            }
+
+            diagrama.addEventListener("click", function (evento) {
+                var alvo = evento.target;
+                if (alvo.hasAttribute("data-nota")) {
+                    var chaveDaNota = alvo.getAttribute("data-nota");
+                    var casa = Number(chaveDaNota.split("-")[1]);
+                    var chavesDaCasa = Object.keys(notas).filter(function (chave) {
+                        return Number(chave.split("-")[1]) === casa;
+                    });
+                    var indicesDasCordas = chavesDaCasa.map(function (chave) {
+                        return Number(chave.split("-")[0]);
+                    });
+                    var temPestana = chavesDaCasa.length >= 3 && Math.max.apply(null, indicesDasCordas) - Math.min.apply(null, indicesDasCordas) >= 2 && !casasComPestanaDesativada[casa];
+                    if (temPestana) {
+                        var dedoDaPestana = dedoDaPestanaPorCasa[casa] || 1;
+                        if (dedoDaPestana < 4) {
+                            dedoDaPestanaPorCasa[casa] = dedoDaPestana + 1;
+                        } else {
+                            casasComPestanaDesativada[casa] = true;
+                            delete dedoDaPestanaPorCasa[casa];
+                        }
+                    } else {
+                        if (notas[chaveDaNota] >= 4) {
+                            delete notas[chaveDaNota];
+                        } else {
+                            notas[chaveDaNota] = (notas[chaveDaNota] || 0) + 1;
+                        }
+                    }
+                    desenharAcorde();
+                    return;
+                }
+                if (alvo.hasAttribute("data-corda")) {
+                    var indiceDaCorda = Number(alvo.getAttribute("data-corda"));
+                    var estados = ["solta", "abafada", "preenchida"];
+                    estadosDasCordas[indiceDaCorda] = estados[(estados.indexOf(estadosDasCordas[indiceDaCorda]) + 1) % estados.length];
+                    desenharAcorde();
+                    return;
+                }
+                var ponto = diagrama.createSVGPoint();
+                ponto.x = evento.clientX;
+                ponto.y = evento.clientY;
+                var posicao = ponto.matrixTransform(diagrama.getScreenCTM().inverse());
+                var distanciaEntreCordas = (xFinal - xInicial) / (totalDeCordas - 1);
+                var alturaDaCasa = (base - topo) / Number(campoCasasExibidas.value);
+                var indiceDaCorda = Math.round((posicao.x - xInicial) / distanciaEntreCordas);
+                var casa = Math.floor((posicao.y - topo) / alturaDaCasa) + Number(campoCasaInicial.value);
+                if (indiceDaCorda < 0 || indiceDaCorda >= totalDeCordas || posicao.y < topo || posicao.y > base || casa >= Number(campoCasaInicial.value) + Number(campoCasasExibidas.value)) return;
+                var chaveDaNota = indiceDaCorda + "-" + casa;
+                if (notas[chaveDaNota]) {
+                    delete notas[chaveDaNota];
+                } else {
+                    notas[chaveDaNota] = 1;
+                    delete casasComPestanaDesativada[casa];
+                    var chavesDaCasaComNovaNota = Object.keys(notas).filter(function (chave) {
+                        return Number(chave.split("-")[1]) === casa;
+                    });
+                    var indicesDasCordasComNovaNota = chavesDaCasaComNovaNota.map(function (chave) {
+                        return Number(chave.split("-")[0]);
+                    });
+                    if (chavesDaCasaComNovaNota.length >= 3 && Math.max.apply(null, indicesDasCordasComNovaNota) - Math.min.apply(null, indicesDasCordasComNovaNota) >= 2) {
+                        dedoDaPestanaPorCasa[casa] = 1;
+                    }
+                }
+                desenharAcorde();
+            });
+
+            [campoNomeDoAcorde, campoCasasExibidas, campoNumeracaoDosDedos, campoAlturaDoDesenho].forEach(function (campo) {
+                campo.addEventListener("input", desenharAcorde);
+                campo.addEventListener("change", desenharAcorde);
+            });
+
+            campoCasaInicial.addEventListener("input", function () {
+                var proximaCasaInicial = Math.max(1, Math.min(20, Number(campoCasaInicial.value) || 1));
+                var diferenca = proximaCasaInicial - casaInicialAtual;
+                if (diferenca !== 0) {
+                    var notasAjustadas = {};
+                    Object.keys(notas).forEach(function (chaveDaNota) {
+                        var partes = chaveDaNota.split("-");
+                        notasAjustadas[partes[0] + "-" + (Number(partes[1]) + diferenca)] = notas[chaveDaNota];
+                    });
+                    notas = notasAjustadas;
+                    casaInicialAtual = proximaCasaInicial;
+                }
+                desenharAcorde();
+            });
+
+            campoCasaInicial.addEventListener("change", desenharAcorde);
+
+            botaoSalvar.addEventListener("click", function () {
+                var cartao = document.createElement("article");
+                cartao.className = "cartao-de-acorde-salvo";
+                var diagramaSalvo = diagrama.cloneNode(true);
+                diagramaSalvo.removeAttribute("id");
+                diagramaSalvo.setAttribute("aria-label", "Cópia salva do acorde");
+                cartao.appendChild(diagramaSalvo);
+                var botaoRemover = document.createElement("button");
+                botaoRemover.type = "button";
+                botaoRemover.className = "botao-remover-acorde-salvo";
+                botaoRemover.title = "Remover acorde";
+                botaoRemover.setAttribute("aria-label", "Remover acorde salvo");
+                botaoRemover.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+                botaoRemover.addEventListener("click", function () {
+                    cartao.remove();
+                    secaoDeAcordesSalvos.hidden = listaDeAcordesSalvos.children.length === 0;
+                });
+                cartao.appendChild(botaoRemover);
+                listaDeAcordesSalvos.appendChild(cartao);
+                secaoDeAcordesSalvos.hidden = false;
+            });
+
+            botaoLimparAcorde.addEventListener("click", function () {
+                notas = {};
+                casasComPestanaDesativada = {};
+                dedoDaPestanaPorCasa = {};
+                estadosDasCordas = ["solta", "solta", "solta", "solta", "solta", "solta"];
+                desenharAcorde();
+            });
+
+            desenharAcorde();
+        })();
+    </script>
+</body>
+</html>
